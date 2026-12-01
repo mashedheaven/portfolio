@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gogul's Room</title>
+<meta name="description" content="Step into Gogul's room: an interactive 3D launch page. Click the computer to open the portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room/room.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="Interactive 3D room. Use the buttons at the bottom to visit the computer, poster or TV."></canvas>
+
+<div id="loader" class="loader">
+  <div class="loader-inner">
+    <span class="mono">Loading</span>
+    <p class="loader-title">Gogul's room<span class="dots"></span></p>
+    <div class="loader-bar"><span></span></div>
+    <a class="link" href="Main.dc.html">Skip to portfolio →</a>
+  </div>
+</div>
+
+<header class="hud-top">
+  <a class="brand" href="#" data-go="room" aria-label="Gogul — reset room view"><span class="mark">G</span><span>Gogul</span></a>
+  <a class="pill pill-dark" href="Main.dc.html">Skip to portfolio <span aria-hidden="true">→</span></a>
+</header>
+
+<p id="hint" class="hint mono">Drag to look around · Scroll to zoom · Click anything</p>
+
+<div id="caption" class="caption" hidden>
+  <div>
+    <p class="mono cap-kicker" id="capKicker">Poster</p>
+    <p class="cap-text" id="capText"></p>
+  </div>
+  <button type="button" class="pill pill-acc" data-go="room">← Back to room <kbd>Esc</kbd></button>
+</div>
+
+<nav id="dock" class="dock" aria-label="Room">
+  <button type="button" data-go="computer"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M6 14h4M8 11v3"/></svg>Computer</button>
+  <button type="button" data-go="poster"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1"/><path d="M5.5 5h5M5.5 8h5M5.5 11h3"/></svg>Poster</button>
+  <button type="button" data-go="tv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="8.5" rx="1"/><path d="M5 14.5h6"/></svg>TV</button>
+  <button type="button" data-go="room"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5 8 2.5l6 5M3.5 6.5v7h9v-7"/></svg>Room</button>
+</nav>
+
+<div id="tip" class="tip" role="status"><strong></strong><span></span></div>
+<div id="bubble" class="bubble" aria-live="polite"></div>
+
+<div id="screen" class="screen" aria-hidden="true">
+  <div class="screen-bar">
+    <span class="mono">gogul — portfolio</span>
+    <button type="button" id="exitComputer" class="pill pill-acc">Exit computer <kbd>Esc</kbd></button>
+  </div>
+  <div id="screenHost" class="screen-host"></div>
+</div>
+
+<noscript><p class="noscript">This room needs JavaScript. <a href="Main.dc.html">Open the portfolio instead.</a></p></noscript>
+
+<script type="module" src="room/room.js"></script>
+</body>
+</html>
