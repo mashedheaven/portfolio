@@ -5,6 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gogul's Room</title>
 <meta name="description" content="Step into Gogul's room: an interactive 3D launch page. Click the computer to open the portfolio.">
+<meta name="theme-color" content="#151812">
+<link rel="canonical" href="https://mashedheaven.github.io/portfolio/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<!-- Link previews (LinkedIn, Slack, WhatsApp, X) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gogul">
+<meta property="og:title" content="Gogul's Room · AI & Software Engineer">
+<meta property="og:description" content="An interactive 3D room. Meet me (and my dog), then click the computer to open my portfolio.">
+<meta property="og:url" content="https://mashedheaven.github.io/portfolio/">
+<meta property="og:image" content="https://mashedheaven.github.io/portfolio/assets/og-room.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cosy 3D room with a desk, computer, poster, TV, bicycle, a dog and a red panda.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gogul's Room · AI & Software Engineer">
+<meta name="twitter:description" content="An interactive 3D room. Click the computer to open my portfolio.">
+<meta name="twitter:image" content="https://mashedheaven.github.io/portfolio/assets/og-room.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -26,16 +46,37 @@
     <span class="mono">Loading</span>
     <p class="loader-title">Gogul's room<span class="dots"></span></p>
     <div class="loader-bar"><span></span></div>
+    <p class="slow-msg">Still loading. On a slow connection? The portfolio works without the 3D room.</p>
     <a class="link" href="Main.dc.html">Skip to portfolio →</a>
   </div>
 </div>
+<script>
+  // If the 3D room hasn't started after 9 seconds, say so (the skip link is right there)
+  setTimeout(function () {
+    var l = document.getElementById('loader');
+    if (l && !l.classList.contains('done')) l.classList.add('slow');
+  }, 9000);
+</script>
 
 <header class="hud-top">
   <a class="brand" href="#" data-go="room" aria-label="Gogul — reset room view"><span class="mark">G</span><span>Gogul</span></a>
-  <a class="pill pill-dark" href="Main.dc.html">Skip to portfolio <span aria-hidden="true">→</span></a>
+  <div class="hud-right">
+    <button type="button" id="nightToggle" class="icon-btn" aria-pressed="false" aria-label="Switch to night" title="Switch to night (N)">
+      <svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.6 9.9A5.9 5.9 0 0 1 6.1 2.4a5.9 5.9 0 1 0 7.5 7.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
+    </button>
+    <a class="pill pill-dark" href="Main.dc.html">Skip to portfolio <span aria-hidden="true">→</span></a>
+  </div>
 </header>
 
-<p id="hint" class="hint mono">Drag to look around · Scroll to zoom · Click anything</p>
+<!-- Floating labels over the things you can open (the dock below offers the same, for keyboards and screen readers) -->
+<div id="hotspots" class="hotspots" aria-hidden="true">
+  <button type="button" class="hotspot" data-go="computer" tabindex="-1"><span class="ping"></span>Portfolio</button>
+  <button type="button" class="hotspot" data-go="poster" tabindex="-1"><span class="ping"></span>Poster</button>
+  <button type="button" class="hotspot" data-go="tv" tabindex="-1"><span class="ping"></span>TV</button>
+</div>
+
+<p id="hint" class="hint mono">Drag to look around · Scroll to zoom · Click anything · N for night</p>
 
 <div id="caption" class="caption" hidden>
   <div>

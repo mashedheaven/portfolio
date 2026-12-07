@@ -42,7 +42,9 @@ try {
   document.body.appendChild(d);
   throw e;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Touch devices get a lighter render (lower pixel ratio, smaller shadow map) to keep phones cool
+const COARSE = window.matchMedia('(pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, COARSE ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -217,6 +219,38 @@ function skyTexture() {
     }
     g.fillStyle = '#3c6b3f';
     for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(Math.random() * w, h - 10, 30 + Math.random() * 30, 0, Math.PI * 2); g.fill(); }
+  });
+}
+
+function nightSkyTexture() {
+  return canvasTex(512, 512, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, '#0a1230');
+    grd.addColorStop(0.6, '#1c2a55');
+    grd.addColorStop(1, '#3b3563');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = `rgba(255,255,255,${rand(0.35, 1).toFixed(2)})`;
+      g.beginPath(); g.arc(rand(0, w), rand(0, h * 0.65), rand(0.6, 1.8), 0, Math.PI * 2); g.fill();
+    }
+    const glow = g.createRadialGradient(w * 0.3, h * 0.28, 10, w * 0.3, h * 0.28, 95);
+    glow.addColorStop(0, 'rgba(246,241,216,0.35)');
+    glow.addColorStop(1, 'rgba(246,241,216,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f6f1d8';
+    g.beginPath(); g.arc(w * 0.3, h * 0.28, 30, 0, Math.PI * 2); g.fill();
+    // Skyline with lit windows
+    let x = 0;
+    while (x < w) {
+      const bw = 30 + Math.random() * 50, bh = 60 + Math.random() * 140;
+      g.fillStyle = '#0d1222'; g.fillRect(x, h - bh, bw, bh);
+      for (let wy = h - bh + 8; wy < h - 8; wy += 14) {
+        for (let wx = x + 5; wx < x + bw - 8; wx += 10) {
+          if (Math.random() < 0.28) { g.fillStyle = Math.random() < 0.8 ? '#ffd27a' : '#9fd3ff'; g.fillRect(wx, wy, 4, 6); }
+        }
+      }
+      x += bw + 4;
+    }
   });
 }
 
@@ -455,10 +489,14 @@ put(room, Box(0.03, 0.1, D, skirt), -W / 2 + 0.015, 0.05, 0);
 put(room, Box(W + 0.12, 0.04, 0.16, M('#d3ccbe')), 0, H, -D / 2 - 0.06);
 put(room, Box(0.16, 0.04, D, M('#d3ccbe')), -W / 2 - 0.06, H, 0);
 
-// Window on left wall above the bed
+// Window on left wall above the bed (a night sky fades in over the day sky)
+let nightSkyMat;
 {
   const win = new THREE.Group();
   put(win, Box(0.02, 1.0, 1.3, new THREE.MeshBasicMaterial({ map: skyTexture(), toneMapped: false })), 0, 0, 0);
+  nightSkyMat = new THREE.MeshBasicMaterial({ map: nightSkyTexture(), toneMapped: false, transparent: true, opacity: 0, depthWrite: false });
+  const nightSky = put(win, new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.0), nightSkyMat), 0.012, 0, 0);
+  nightSky.rotation.y = Math.PI / 2;
   const fm = M('#f4f1ea');
   put(win, Box(0.06, 0.06, 1.42, fm), 0.02, 0.53, 0);
   put(win, Box(0.06, 0.06, 1.42, fm), 0.02, -0.53, 0);
@@ -521,23 +559,31 @@ desk.add(phone);
 }
 register(phone, { key: 'phone', title: 'Phone', sub: 'Memes live here. Coming soon.', kind: 'hobby' });
 
-// Mug, lamp, small plant on desk
+// Mug on the desk
 {
   const mug = put(desk, Cyl(0.04, 0.036, 0.09, M('#f4f5f0')), -0.55, 0.81, 0.18);
   mug.castShadow = true;
   const handle = put(desk, new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 8, 16), M('#f4f5f0')), -0.505, 0.81, 0.18);
   handle.rotation.y = Math.PI / 2;
-  const lampM = M('#2b2e29', { roughness: 0.4, metalness: 0.5 });
-  put(desk, Cyl(0.07, 0.08, 0.02, lampM), 0.62, 0.775, -0.2);
-  Tube(V(0.62, 0.78, -0.2), V(0.56, 1.18, -0.24), 0.01, lampM, desk);
-  Tube(V(0.56, 1.18, -0.24), V(0.42, 1.24, -0.1), 0.01, lampM, desk);
-  const shade = put(desk, new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 24, 1, true), M(COL.acc, { side: THREE.DoubleSide, emissive: '#3a4a10', emissiveIntensity: 0.3 })), 0.4, 1.2, -0.08);
-  shade.rotation.set(0.4, 0, -0.5);
-  const bulb = put(desk, Sph(0.025, new THREE.MeshBasicMaterial({ color: '#fff3c4' })), 0.39, 1.16, -0.07);
-  const lampLight = new THREE.PointLight('#ffd9a0', 2.2, 3.2, 1.6);
-  lampLight.position.copy(bulb.position).add(V(0, -0.02, 0.02));
-  desk.add(lampLight);
 }
+
+// Desk lamp: click it to switch between day and night
+const lamp = new THREE.Group();
+desk.add(lamp);
+let lampLight, lampShade;
+{
+  const lampM = M('#2b2e29', { roughness: 0.4, metalness: 0.5 });
+  put(lamp, Cyl(0.07, 0.08, 0.02, lampM), 0.62, 0.775, -0.2);
+  Tube(V(0.62, 0.78, -0.2), V(0.56, 1.18, -0.24), 0.01, lampM, lamp);
+  Tube(V(0.56, 1.18, -0.24), V(0.42, 1.24, -0.1), 0.01, lampM, lamp);
+  lampShade = put(lamp, new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 24, 1, true), M(COL.acc, { side: THREE.DoubleSide, emissive: '#3a4a10', emissiveIntensity: 0.3 })), 0.4, 1.2, -0.08);
+  lampShade.rotation.set(0.4, 0, -0.5);
+  const bulb = put(lamp, Sph(0.025, new THREE.MeshBasicMaterial({ color: '#fff3c4' })), 0.39, 1.16, -0.07);
+  lampLight = new THREE.PointLight('#ffd9a0', 2.2, 3.2, 1.6);
+  lampLight.position.copy(bulb.position).add(V(0, -0.02, 0.02));
+  lamp.add(lampLight);
+}
+register(lamp, { key: 'lamp', title: 'Desk lamp', sub: 'Click to switch between day and night', kind: 'toggle' });
 
 // Globe (sustainability)
 const globe = new THREE.Group();
@@ -982,11 +1028,12 @@ walls.forEach((w) => { w.castShadow = false; });
 /* ================================================================
    Lights
    ================================================================ */
-scene.add(new THREE.HemisphereLight('#fff4e6', '#3a3d4a', 1.1));
+const hemi = new THREE.HemisphereLight('#fff4e6', '#3a3d4a', 1.1);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffd2a1', 2.4);
 sun.position.set(-6, 6.5, 3.5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 20 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
@@ -994,6 +1041,10 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight('#dfe8ff', 0.7);
 fill.position.set(6, 5, 7);
 scene.add(fill);
+// Warm wash from the string lights; off during the day, glows at night
+const nightGlow = new THREE.PointLight('#ffcf8a', 0, 6, 1.6);
+nightGlow.position.set(-0.2, 2.3, -2.0);
+scene.add(nightGlow);
 
 /* ================================================================
    Behaviour: where the figure stands for each thing
@@ -1001,7 +1052,8 @@ scene.add(fill);
 const WALK = { minX: -0.9, maxX: 1.1, minZ: -1.15, maxZ: 1.9 };
 const STAND = {
   computer: [V(-0.75, 0, -1.0), V(-1.4, 0, -2.1)],
-  poster: [V(0.95, 0, -0.95), V(0.15, 0, -2.5)],
+  // Steps back behind the camera so he never blocks the poster close-up, whatever the screen shape
+  poster: [V(0.55, 0, 0.85), V(0.12, 0, -2.5)],
   tv: [V(0.95, 0, -0.55), V(1.6, 0, -2.4)],
   bike: [V(1.05, 0, 1.15), V(2.35, 0, 1.15)],
   shoes: [V(1.05, 0, 1.85), V(1.6, 0, 2.1)],
@@ -1225,6 +1277,7 @@ function focus(name) {
   hideTip();
   hideBubble();
   setDock();
+  setHash(name);
   const [p, f] = STAND[name];
   walkTo(p, f);
   const v = planeView(FOCUS[name]);
@@ -1238,12 +1291,28 @@ function backToRoom() {
     tweenCamera(r.pos, r.target, 1.0, () => { controls.enabled = true; }, 0.1);
     return;
   }
+  const wasComputer = mode === 'computer';
   closeScreen();
   mode = 'room';
   setDock();
+  setHash('');
+  // Keyboard users land back on the button that opened the computer
+  if (wasComputer) {
+    const b = document.querySelector('.dock [data-go="computer"]');
+    if (b) b.focus({ preventScroll: true });
+  }
   const r = saved || roomPose();
   tweenCamera(r.pos, r.target, 1.3, () => { controls.enabled = true; });
 }
+
+// Shareable links: index.html#computer, #poster or #tv open straight onto that view
+function setHash(name) {
+  try { history.replaceState(null, '', location.pathname + location.search + (name ? '#' + name : '')); } catch (e) { /* ignore */ }
+}
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1);
+  if (FOCUS[h]) focus(h); else if (!h) backToRoom();
+});
 
 function ensureIframe() {
   if (iframe) return;
@@ -1251,6 +1320,7 @@ function ensureIframe() {
   iframe.src = CONTENT.portfolioUrl;
   iframe.title = 'Gogul’s portfolio';
   iframe.loading = 'eager';
+  iframe.addEventListener('load', hookIframeKeys);
   screenHost.appendChild(iframe);
 }
 function openScreen() {
@@ -1365,6 +1435,7 @@ function activate(root) {
   if (!root) return;
   const info = root.userData.info;
   if (info.kind === 'focus') { focus(info.key); return; }
+  if (info.kind === 'toggle') { toggleNight(); return; }
   if (info.key === 'me') {
     fig.wave = 2.6;
     fig.want = Math.atan2(camera.position.x - fig.root.position.x, camera.position.z - fig.root.position.z);
@@ -1394,7 +1465,11 @@ document.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('clic
   if (go === 'room') backToRoom(); else focus(go);
 }));
 $('exitComputer').addEventListener('click', backToRoom);
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') backToRoom(); });
+$('nightToggle').addEventListener('click', () => toggleNight());
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') backToRoom();
+  else if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey && !e.altKey && mode !== 'intro') toggleNight();
+});
 
 // Esc inside the portfolio iframe (same origin) also exits
 function hookIframeKeys() {
@@ -1421,15 +1496,97 @@ function onResize() {
 window.addEventListener('resize', onResize);
 
 /* ================================================================
+   Day and night (follows the visitor's local time; lamp, button or N toggles)
+   ================================================================ */
+const lerp = THREE.MathUtils.lerp;
+const SKY = {
+  hemiSky: [new THREE.Color('#fff4e6'), new THREE.Color('#8ea2e6')],
+  hemiGround: [new THREE.Color('#3a3d4a'), new THREE.Color('#141826')],
+  sun: [new THREE.Color('#ffd2a1'), new THREE.Color('#9db4ff')],
+};
+let night = 0, nightTarget = 0;
+function applyNight(n) {
+  hemi.intensity = lerp(1.1, 0.22, n);
+  hemi.color.lerpColors(SKY.hemiSky[0], SKY.hemiSky[1], n);
+  hemi.groundColor.lerpColors(SKY.hemiGround[0], SKY.hemiGround[1], n);
+  sun.intensity = lerp(2.4, 0.45, n);
+  sun.color.lerpColors(SKY.sun[0], SKY.sun[1], n);
+  fill.intensity = lerp(0.7, 0.06, n);
+  lampLight.intensity = lerp(2.2, 5.5, n);
+  lampShade.material.emissiveIntensity = lerp(0.3, 1.4, n);
+  nightGlow.intensity = lerp(0, 2.6, n);
+  nightSkyMat.opacity = n;
+  renderer.toneMappingExposure = lerp(1.05, 1.0, n);
+}
+function setNight(on, instant = false) {
+  nightTarget = on ? 1 : 0;
+  if (instant || REDUCED) { night = nightTarget; applyNight(night); }
+  document.body.classList.toggle('night', on);
+  const btn = $('nightToggle');
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', on ? 'Switch to day' : 'Switch to night');
+  btn.title = on ? 'Switch to day (N)' : 'Switch to night (N)';
+}
+function toggleNight() {
+  const on = nightTarget < 0.5;
+  setNight(on);
+  if (mode === 'room') say(on ? 'Night mode. Perfect time for a movie.' : 'Good morning! Lights up.', fig.root, 1.65, 2.6);
+}
+function initialNight() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('night')) return q.get('night') !== '0';
+  if (q.has('day')) return false;
+  const h = new Date().getHours();
+  return h >= 19 || h < 6;
+}
+
+/* ================================================================
+   Hotspot labels over the things you can open
+   ================================================================ */
+const hotspotsEl = $('hotspots');
+function anchorAt(parent, x, y, z) {
+  const o = new THREE.Object3D();
+  o.position.set(x, y, z);
+  parent.add(o);
+  return o;
+}
+const HOTSPOTS = [
+  { key: 'computer', anchor: anchorAt(computer, 0, 1.58, -0.13) },
+  { key: 'poster', anchor: anchorAt(poster, 0, 0.66, 0.05) },
+  { key: 'tv', anchor: anchorAt(tv, 0, 1.76, 0.1) },
+].map((h) => ({ ...h, el: hotspotsEl.querySelector(`[data-go="${h.key}"]`) }));
+const hsPos = new THREE.Vector3();
+function updateHotspots() {
+  const show = mode === 'room' && !tween;
+  hotspotsEl.classList.toggle('on', show);
+  if (!show) return;
+  for (const h of HOTSPOTS) {
+    h.anchor.getWorldPosition(hsPos).project(camera);
+    const off = hsPos.z > 1 || Math.abs(hsPos.x) > 1.05 || Math.abs(hsPos.y) > 1.05;
+    h.el.style.visibility = off ? 'hidden' : '';
+    h.el.style.left = ((hsPos.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px';
+    h.el.style.top = ((-hsPos.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px';
+  }
+}
+
+/* ================================================================
    Loop
    ================================================================ */
 const clock = new THREE.Clock();
-let tvIdx = 0, tvClock = 0, tvDrawClock = 0;
+let tvIdx = 0, tvClock = 0, tvDrawClock = 0, frame = 0;
 const tvColors = TV_TILES.map(([, b]) => new THREE.Color(b));
 
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
+  // While the portfolio covers the monitor, the room behind barely changes: render it rarely to save battery
+  const covered = mode === 'computer' && !tween && screenEl.classList.contains('on');
+
+  if (night !== nightTarget) {
+    night += (nightTarget - night) * (1 - Math.exp(-dt * 3));
+    if (Math.abs(nightTarget - night) < 0.002) night = nightTarget;
+    applyNight(night);
+  }
 
   if (!stepTween(dt)) {
     if (controls.enabled) {
@@ -1448,13 +1605,13 @@ function loop() {
   // TV content
   tvClock += dt; tvDrawClock += dt;
   if (tvClock > 4) { tvClock = 0; tvIdx++; }
-  if (tvDrawClock > 0.1) {
+  if (tvDrawClock > 0.1 && !covered) {
     tvDrawClock = 0;
     drawTV(tvTex.userData.g, 1024, 576, tvIdx, tvClock / 4);
     tvTex.needsUpdate = true;
   }
   tvLight.color.lerp(tvColors[tvIdx % tvColors.length], 1 - Math.exp(-dt * 2));
-  tvLight.intensity = 1.4 + Math.sin(t * 7) * 0.08;
+  tvLight.intensity = (1.4 + Math.sin(t * 7) * 0.08) * (1 + night * 1.1);
   fairy.forEach((f, i) => { f.scale.setScalar(0.85 + Math.sin(t * 2 + i) * 0.15); });
 
   // Hover
@@ -1465,8 +1622,10 @@ function loop() {
     if (root) showTip(root.userData.info, pointer.x, pointer.y);
   }
   if (mode === 'computer' && !tween) layoutScreen();
+  updateHotspots();
 
-  renderer.render(scene, camera);
+  if (!covered || frame % 20 === 0) renderer.render(scene, camera);
+  frame++;
   requestAnimationFrame(loop);
 }
 
@@ -1488,6 +1647,7 @@ async function start() {
   camera.position.copy(r.pos).add(V(4, 5, 6));
   controls.target.copy(r.target);
   camera.lookAt(r.target);
+  setNight(initialNight(), true);
   setDock();
   requestAnimationFrame(loop);
 
@@ -1497,10 +1657,16 @@ async function start() {
       mode = 'room';
       controls.enabled = true;
       setDock();
-      fig.wave = 2.4;
-      say('Hi, I’m Gogul! Click around my room.', fig.root, 1.65, 4);
+      const deep = location.hash.slice(1);
+      if (FOCUS[deep]) {
+        // Opened from a shared link such as index.html#poster
+        setTimeout(() => focus(deep), 250);
+      } else {
+        fig.wave = 2.4;
+        say(night > 0.5 ? 'Hi, I’m Gogul! Working late? Click around my room.' : 'Hi, I’m Gogul! Click around my room.', fig.root, 1.65, 4);
+      }
       // Load the portfolio quietly so the computer opens instantly
-      setTimeout(() => { ensureIframe(); iframe.addEventListener('load', hookIframeKeys); }, 1200);
+      setTimeout(ensureIframe, FOCUS[deep] ? 0 : 1200);
     }, 0);
   }, 350);
 }
